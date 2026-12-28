@@ -1,0 +1,28 @@
+name: watch
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: status api
+        run: |
+          code=$(curl -s -o /tmp/s.json -w '%{http_code}' --max-time 25 https://yxkwt1.asia/api/yx/status || echo 000)
+          echo "http=$code"
+          cat /tmp/s.json || true
+          if [ "$code" != "200" ]; then
+            curl -s -H 'Title: Yunxi DOWN (github)' -H 'Priority: urgent' -H 'Tags: rotating_light' --data "status api http=$code" https://ntfy.sh/yxw-ext-7p3k2m9q || true
+            exit 1
+          fi
+          grep -q '"ok":true' /tmp/s.json || { curl -s -H 'Title: Yunxi status not ok' --data-binary @/tmp/s.json https://ntfy.sh/yxw-ext-7p3k2m9q || true; exit 1; }
+      - name: home page
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 https://yxkwt1.asia/ || echo 000)
+          echo "home=$code"
+          if [ "$code" != "200" ]; then
+            curl -s -H 'Title: Yunxi home DOWN' -H 'Priority: urgent' --data "home http=$code" https://ntfy.sh/yxw-ext-7p3k2m9q || true
+            exit 1
+          fi
